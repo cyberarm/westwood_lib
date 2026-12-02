@@ -26,5 +26,30 @@ module WestwoodLib
 
       @entries.freeze
     end
+
+    def find(entry_name)
+      entries = select(entry_name)
+
+      # TODO: Check that we've selected the "correct" entry
+      # in this order (i.e. loose files, then reverse alphabetical*):
+      # ["loose_file.w3d", "C&C_MAP.mix", "Always3.dat", "Always2.dat", "Always.dat"]
+      return entries&.last
+    end
+
+    def select(entry_name)
+      @entries.find { |k, v| k == entry_name.upcase }&.last
+    end
+
+    def find_proxy(pivot_name)
+      w3d_name = format("%s.W3D", pivot_name.split("~", 2).first)
+
+      find(w3d_name)
+    end
+
+    def select_proxy(pivot_name)
+      w3d_name = format("%s.W3D", pivot_name.split("~", 2).first)
+
+      select(w3d_name)
+    end
   end
 end
