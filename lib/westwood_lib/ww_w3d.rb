@@ -6,6 +6,8 @@ module WestwoodLib
   # Loader for .w3d files
   # See: https://github.com/w3dhub/OpenW3D/blob/main/Code/ww3d2/w3d_file.h
   class WWW3D < WWChunkFile
+    W3D_NAME_LENGTH = 16
+
     W3D_CHUNK_MESH = 0x00000000
     W3D_CHUNK_VERTICES = 0x00000002
     W3D_CHUNK_VERTEX_NORMALS = 0x00000003
@@ -174,6 +176,13 @@ module WestwoodLib
     # generate "enums" from constants
     W3D_CHUNK_ENUMS = constants.select { |sym| sym.to_s.start_with?("W3D_CHUNK_") }.map { |sym| [const_get(sym), sym] }.to_h
 
+    HierarchyHeader = Struct.new(
+      :version, # uint32_t
+      :name, # string[W3D_NAME_LENGTH]
+      :pivot_count, # uint32_t
+      :center, # vector3f
+    )
+
     MeshHeader = Struct.new(
       :version, # uint32_t
       :attributes, # uint32_t
@@ -208,6 +217,7 @@ module WestwoodLib
     )
 
     VertexMaterial = Struct.new(
+      :name, # OPTIONAL string (loaded separately in W3D_CHUNK_VERTEX_MATERIAL_NAME)
       :attributes, # uint32_t
       :ambient, # RGB
       :diffuse, # RGB
@@ -241,41 +251,70 @@ module WestwoodLib
       :alpha_test, # uint8_t
       :post_detail_color_function, # uint8_t
       :post_detail_alpha_function, # uint8_t
-      :_reserved
+      :_reserved # uint8_t
     )
 
     TextureInfo = Struct.new(
-      :attributes, # uint16_t
-      :animation_type, # uint16_t
-      :frame_count, # uint32_t
-      :frame_rate, # float
+      :name, # string
+      :attributes, # uint16_t : OPTIONAL
+      :animation_type, # uint16_t : OPTIONAL
+      :frame_count, # uint32_t : OPTIONAL
+      :frame_rate, # float : OPTIONAL
     )
 
     Triangle = Struct.new(
       :vertex_id, # uint32_t
       :vertex_normal_id, # uint32_t
       :texture_coordinate_id, # uint32_t
-      :color_id, # uint32_t
       :attributes, # uint32_t
       :normal, # vector3f
       :distance # float
     )
 
-    def initialize(io:)
-      @io = io
+    AABBTreeHeader = Struct.new(
+      :node_count, # uint32_t
+      :poly_count, # uint32_t
+      :_reserved, # uint32_t (uint32_t padding[6])
+      :_reserved1, # uint32_t
+      :_reserved2, # uint32_t
+      :_reserved3, # uint32_t
+      :_reserved4, # uint32_t
+      :_reserved5, # uint32_t
+    )
 
+    AABBTreeNode = Struct.new(
+      :min, # vector3f
+      :max, # vector3f
+      :front_or_poly_zero, # uint32_t
+      :back_or_poly_count, # uint32_t
+    )
+
+    Pivot = Struct.new(
+      :name, # string[W3D_NAME_LENGTH]
+      :parent_idx, # uint32_t
+      :translation, # vector3f
+      :euler_angles, # vector3f
+      :rotation, # vector4f (Quaternion)
+      :is_proxy, # helper
+    )
+
+    attr_reader :hierarchy_header, :pivots, :meshes
+
+    def initialize(io:)
+      super
+
+      @hierarchy_header = nil
       @meshes = []
+      @pivots = []
     end
 
     def load
-      @io.rewind
-
       each_chunk do |chunk|
-        pp W3D_CHUNK_ENUMS[chunk.chunk_type]
+        pp W3D_CHUNK_ENUMS[chunk.id]
 
-        case chunk.chunk_type
+        case chunk.id
         when W3D_CHUNK_HIERARCHY
-          nil
+          parse_hierarchy
         when W3D_CHUNK_MESH
           @meshes << WWMesh.new(io: self, chunk: chunk)
         when W3D_CHUNK_HLOD
@@ -284,6 +323,41 @@ module WestwoodLib
       end
 
       true
+    end
+
+    def parse_hierarchy
+      header = HierarchyHeader.new
+
+      open_chunk do
+        raise "Expected W3D_CHUNK_HIERARCHY_HEADER chunk" unless current_chunk_id == W3D_CHUNK_HIERARCHY_HEADER
+
+        header.version = read_uint32
+        header.name = read_fixed_string(W3D_NAME_LENGTH)
+        header.pivot_count = read_uint32
+        header.center = read_vector3f
+
+        @hierarchy_header = header
+      end
+
+      while(open_chunk)
+        case current_chunk_id
+        when W3D_CHUNK_PIVOTS
+          header.pivot_count.times do
+            pivot = Pivot.new
+            pivot.name = read_fixed_string(W3D_NAME_LENGTH)
+            pivot.parent_idx = read_uint32
+            pivot.translation = read_vector3f
+            pivot.euler_angles = read_vector3f
+            pivot.rotation = read_vector4f
+
+            pivot.is_proxy = pivot.name.include?("~")
+
+            @pivots << pivot
+          end
+        end
+
+        close_chunk
+      end
     end
   end
 end
