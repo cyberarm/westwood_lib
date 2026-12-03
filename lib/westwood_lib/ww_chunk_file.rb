@@ -6,6 +6,8 @@ module WestwoodLib
     SIZEOF_CHUNK_HEADER = 8
     SIZEOF_MICROCHUNK_HEADER = 2
 
+    W3D_CHUNK_ENUMS = {}
+
     Chunk = Struct.new(
       :id, # uint32_t
       :size, # uint32_t
@@ -82,6 +84,8 @@ module WestwoodLib
 
     def open_micro_chunk(&block)
       raise "A micro chunk is already open! Only one may be open at a time." if @micro_chunk
+
+      return false unless readable?(SIZEOF_MICROCHUNK_HEADER)
 
       @micro_chunk = read_micro_chunk_header
       @micro_chunk_position = 0
@@ -193,6 +197,16 @@ module WestwoodLib
       @micro_chunk_position
     end
 
+    def debug_chunk(enum_hash = self.class::W3D_CHUNK_ENUMS)
+      data = [:chunk, enum_hash[current_chunk_id] || current_chunk_id, @chunk_index, current_chunk_position, current_chunk_length, @io.pos]
+      format("%s%s", "  " * @chunk_index, data.join(", "))
+    end
+
+    def debug_micro_chunk(enum_hash = self.class::W3D_CHUNK_ENUMS)
+      data = [:micro_chunk, enum_hash[current_micro_chunk_id] || current_micro_chunk_id, @chunk_index, current_micro_chunk_position, current_micro_chunk_length, @io.pos]
+      format("%s%s", "  " * (@chunk_index + 1), data.join(", "))
+    end
+
     def pos
       @io.pos
     end
@@ -226,6 +240,25 @@ module WestwoodLib
       )
     end
 
+    # returns true if the current chunk or micro chunk can have `length` bytes read without exceeding its length.
+    def readable?(length)
+      return false unless @chunk_index >= 1
+
+      if current_chunk_position + length > current_chunk_length
+        return false
+      end
+
+      if @micro_chunk && current_micro_chunk_position + length > current_micro_chunk_length
+        return false
+      end
+
+      if @io.pos + length > @io_size
+        return false
+      end
+
+      true
+    end
+
     def read(length)
       raise "No active chunk" unless @chunk_index >= 1
 
@@ -255,6 +288,10 @@ module WestwoodLib
 
     def read_fixed_string(length)
       @io.read(length).unpack1("Z*").force_encoding("UTF-8")
+    end
+
+    def read_fixed_wide_string(length)
+      @io.read(length).unpack1("A*").force_encoding("UTF-16")
     end
 
     # Search ahead for null byte then reset cursor and read string contents
