@@ -263,9 +263,7 @@ module WestwoodLib
     )
 
     Triangle = Struct.new(
-      :vertex_id, # uint32_t
-      :vertex_normal_id, # uint32_t
-      :texture_coordinate_id, # uint32_t
+      :vertex_ids, # uint32_t[3]
       :attributes, # uint32_t
       :normal, # vector3f
       :distance # float
