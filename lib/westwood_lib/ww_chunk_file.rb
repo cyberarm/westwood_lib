@@ -338,7 +338,7 @@ module WestwoodLib
     end
 
     def read_uint32_array(count)
-      read(4 * count).unpack("L<")
+      read(4 * count).unpack("L<#{count}")
     end
 
     def read_int32
