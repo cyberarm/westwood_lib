@@ -7,6 +7,12 @@ module WestwoodLib
   # See: https://github.com/w3dhub/OpenW3D/blob/main/Code/ww3d2/w3d_file.h
   class WWW3D
     class WWMesh
+      attr_reader :header, :material_info, :triangles, :vertices, :vertex_normals, :vertex_shade_indices,
+                  :vertex_materials, :shaders, :textures, :material_passes
+
+      # separated, see TODO
+      attr_reader :aabb_header, :aabb_nodes, :aabb_polygon_indices
+
       def initialize(io:, chunk:)
         @io = io
         @chunk = chunk
@@ -103,9 +109,7 @@ module WestwoodLib
       def parse_triangles
         @header.triangle_count.times do |i|
           @triangles << Triangle.new(
-            @io.read_uint32,
-            @io.read_uint32,
-            @io.read_uint32,
+            @io.read_uint32_array(3),
             @io.read_uint32,
             @io.read_vector3f,
             @io.read_float,
