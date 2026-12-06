@@ -308,7 +308,7 @@ module WestwoodLib
 
     def load
       each_chunk do |chunk|
-        pp W3D_CHUNK_ENUMS[chunk.id]
+        pp W3D_CHUNK_ENUMS[chunk.id] if WESTWOOD_LIB_DEBUG
 
         case chunk.id
         when W3D_CHUNK_HIERARCHY

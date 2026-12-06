@@ -39,7 +39,7 @@ module WestwoodLib
       def load
         while (@io.open_chunk)
           current_chunk = @io.current_chunk
-          puts format "    :%s", W3D_CHUNK_ENUMS[current_chunk.id] || current_chunk.id
+          puts format "    :%s", W3D_CHUNK_ENUMS[current_chunk.id] || current_chunk.id if WESTWOOD_LIB_DEBUG
 
           case @io.current_chunk.id
           when W3D_CHUNK_MESH_HEADER3

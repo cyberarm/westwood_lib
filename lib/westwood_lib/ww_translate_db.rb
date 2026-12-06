@@ -80,21 +80,21 @@ module WestwoodLib
       open_chunk do
         raise "Unexpected chunk type: #{current_chunk_id}, expected: #{CHUNK_ID_TRANSLATE_DB}" unless current_chunk_id == CHUNK_ID_TRANSLATE_DB
 
-        puts debug_chunk
+        puts debug_chunk if WESTWOOD_LIB_DEBUG
 
         while (open_chunk)
           case current_chunk_id
           when CHUNK_ID_VARIABLES
-            puts debug_chunk
+            puts debug_chunk if WESTWOOD_LIB_DEBUG
             parse_variables
           when CHUNK_ID_OBJECTS
-            puts debug_chunk
+            puts debug_chunk if WESTWOOD_LIB_DEBUG
             parse_objects
           when CHUNK_ID_CATEGORIES
-            puts debug_chunk
+            puts debug_chunk if WESTWOOD_LIB_DEBUG
             parse_categories
           else
-            puts "? #{debug_chunk.sub("  ", "")}"
+            puts "? #{debug_chunk.sub("  ", "")}" if WESTWOOD_LIB_DEBUG
           end
 
           close_chunk
@@ -106,7 +106,7 @@ module WestwoodLib
 
     def parse_categories
       while (open_chunk)
-        puts debug_chunk
+        puts debug_chunk if WESTWOOD_LIB_DEBUG
 
         case current_chunk_id
         when CHUNK_ID_TDBCATEGORY
@@ -114,17 +114,17 @@ module WestwoodLib
             case current_chunk_id
             when SIMPLEFACTORY_CHUNK_ID_OBJ_POINTER
             when SIMPLEFACTORY_CHUNK_ID_OBJ_DATA
-              puts debug_chunk
+              puts debug_chunk if WESTWOOD_LIB_DEBUG
 
               parse_category
             else
-              puts "?++ #{debug_chunk.sub("    ", "")}"
+              puts "?++ #{debug_chunk.sub("    ", "")}" if WESTWOOD_LIB_DEBUG
             end
 
             close_chunk
           end
         else
-          puts "?+ #{debug_chunk.sub("   ", "")}"
+          puts "?+ #{debug_chunk.sub("   ", "")}" if WESTWOOD_LIB_DEBUG
         end
 
         close_chunk
@@ -135,24 +135,24 @@ module WestwoodLib
       while(open_chunk)
         case current_chunk_id
         when CATEGORY_CHUNK_ID_BASE_CLASS
-          puts debug_chunk
+          puts debug_chunk if WESTWOOD_LIB_DEBUG
         when CATEGORY_CHUNK_ID_VARIABLES
-          puts debug_chunk
+          puts debug_chunk if WESTWOOD_LIB_DEBUG
 
           category_id = -1
           open_micro_chunk do
-            puts debug_micro_chunk
+            puts debug_micro_chunk if WESTWOOD_LIB_DEBUG
             category_id = read_uint32
           end
 
           # category name
           open_micro_chunk do
-            puts debug_micro_chunk
+            puts debug_micro_chunk if WESTWOOD_LIB_DEBUG
             category_name = read_fixed_string(current_micro_chunk_length)
             @categories[category_id] = category_name
           end
         else
-          puts "?+++ #{debug_chunk.sub("     ", "")}"
+          puts "?+++ #{debug_chunk.sub("     ", "")}" if WESTWOOD_LIB_DEBUG
         end
 
         close_chunk
@@ -163,21 +163,21 @@ module WestwoodLib
       while(open_chunk)
         case current_chunk_id
         when CHUNK_ID_TRANSLATE_OBJ
-          puts debug_chunk
+          puts debug_chunk if WESTWOOD_LIB_DEBUG
           while(open_chunk)
             case current_chunk_id
             when SIMPLEFACTORY_CHUNK_ID_OBJ_POINTER
             when SIMPLEFACTORY_CHUNK_ID_OBJ_DATA
-              puts debug_chunk
+              puts debug_chunk if WESTWOOD_LIB_DEBUG
               parse_object
             else
-              puts "?+++ #{debug_chunk.sub("     ", "")}"
+              puts "?+++ #{debug_chunk.sub("     ", "")}" if WESTWOOD_LIB_DEBUG
             end
 
             close_chunk
           end
         else
-          puts "?++ #{debug_chunk.sub("    ", "")}"
+          puts "?++ #{debug_chunk.sub("    ", "")}" if WESTWOOD_LIB_DEBUG
         end
 
         close_chunk
@@ -192,41 +192,41 @@ module WestwoodLib
         case current_chunk_id
         when TRANSLATEOBJ_CHUNK_ID_BASE_CLASS
         when TRANSLATEOBJ_CHUNK_ID_VARIABLES
-          puts debug_chunk
+          puts debug_chunk if WESTWOOD_LIB_DEBUG
           while(open_micro_chunk)
             case current_micro_chunk_id
             when VAR_ID_ID
-              puts debug_micro_chunk(W3D_VARIABLE_ENUMS)
+              puts debug_micro_chunk(W3D_VARIABLE_ENUMS) if WESTWOOD_LIB_DEBUG
               translate_object.id = read_uint32
             when VAR_ID_ID_DESC
-              puts debug_micro_chunk(W3D_VARIABLE_ENUMS)
+              puts debug_micro_chunk(W3D_VARIABLE_ENUMS) if WESTWOOD_LIB_DEBUG
               translate_object.id_description = read_fixed_string(current_micro_chunk_length)
             when VAR_ID_ENGLISH_STRING
-              puts debug_micro_chunk(W3D_VARIABLE_ENUMS)
+              puts debug_micro_chunk(W3D_VARIABLE_ENUMS) if WESTWOOD_LIB_DEBUG
               translate_object.english_string = read_fixed_string(current_micro_chunk_length)
             when VAR_ID_SOUND_ID
-              puts debug_micro_chunk(W3D_VARIABLE_ENUMS)
+              puts debug_micro_chunk(W3D_VARIABLE_ENUMS) if WESTWOOD_LIB_DEBUG
               translate_object.sound_id = read_uint32
             when VAR_ID_ANIMATION_NAME
-              puts debug_micro_chunk(W3D_VARIABLE_ENUMS)
+              puts debug_micro_chunk(W3D_VARIABLE_ENUMS) if WESTWOOD_LIB_DEBUG
               translate_object.animation_name = read_fixed_string(current_micro_chunk_length)
             when VAR_ID_CATEGORY_ID
-              puts debug_micro_chunk(W3D_VARIABLE_ENUMS)
+              puts debug_micro_chunk(W3D_VARIABLE_ENUMS) if WESTWOOD_LIB_DEBUG
               translate_object.category_id = read_uint32
             else
-              puts "?+++ #{debug_chunk(W3D_VARIABLE_ENUMS).sub("     ", "")}"
+              puts "?+++ #{debug_chunk(W3D_VARIABLE_ENUMS).sub("     ", "")}" if WESTWOOD_LIB_DEBUG
             end
 
             close_micro_chunk
           end
         when TRANSLATEOBJ_CHUNK_ID_ENGLISH_STRING
-          puts debug_chunk
+          puts debug_chunk if WESTWOOD_LIB_DEBUG
           translate_object.english_string = read_fixed_string(current_chunk_length)
         when TRANSLATEOBJ_CHUNK_ID_TRANSLATED_STRING
-          puts debug_chunk
+          puts debug_chunk if WESTWOOD_LIB_DEBUG
           translate_object.translated_strings << read_fixed_wide_string(current_chunk_length)
         else
-          puts "?+++ #{debug_chunk.sub("     ", "")}"
+          puts "?+++ #{debug_chunk.sub("     ", "")}" if WESTWOOD_LIB_DEBUG
         end
 
         close_chunk
@@ -237,12 +237,12 @@ module WestwoodLib
 
     def parse_variables
       open_micro_chunk do
-        puts debug_micro_chunk
+        puts debug_micro_chunk if WESTWOOD_LIB_DEBUG
         @version_number = read_uint32
       end
 
       open_micro_chunk do
-        puts debug_micro_chunk
+        puts debug_micro_chunk if WESTWOOD_LIB_DEBUG
         @language_id = read_uint32
       end
     end
