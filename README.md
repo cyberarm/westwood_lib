@@ -18,7 +18,41 @@ gem install westwood_lib
 
 ## Usage
 
-TODO: Write usage instructions here
+### WWMix
+Read and write to westwood's MIX1 archive format
+```ruby
+require "westwood_lib"
+
+mix = WestwoodLib::WWMix.new(path: "/path/to/file.mix")
+mix.load
+
+pp mix.entries
+```
+
+### WWTranslateDB
+Read contents of "strings.tdb"
+```ruby
+require "westwood_lib"
+
+File.open("/path/to/strings.tdb") do |io|
+  db = WestwoodLib::WWTranslateDB.new(io: io)
+  db.load
+
+  pp db.categories
+```
+
+### WWW3D
+Load contents of .w3d files (meshes, pivots, etc.)
+```ruby
+require "westwood_lib"
+
+File.open("/path/to/file.w3d") do |io|
+  w3d = WestwoodLib::WWW3D.new(io: io)
+  w3d.load
+
+  pp w3d.meshes.count
+end
+```
 
 ## Development
 
