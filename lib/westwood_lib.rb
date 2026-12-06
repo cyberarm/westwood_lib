@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+WESTWOOD_LIB_DEBUG = false
+
 require_relative "westwood_lib/version"
 
 require_relative "westwood_lib/ww_mix"
